@@ -25,3 +25,15 @@ async def pods(request: Request):
 async def registry(request: Request):
     info = k8s_utils.get_registry_info()
     return templates.TemplateResponse(request, "partials/registry.html", {"registry": info})
+
+
+@app.get("/nodes", response_class=HTMLResponse)
+async def nodes(request: Request):
+    node_list = k8s_utils.list_nodes()
+    return templates.TemplateResponse(request, "partials/nodes.html", {"nodes": node_list})
+
+
+@app.get("/events", response_class=HTMLResponse)
+async def events(request: Request):
+    event_list = k8s_utils.list_events()
+    return templates.TemplateResponse(request, "partials/events.html", {"events": event_list})

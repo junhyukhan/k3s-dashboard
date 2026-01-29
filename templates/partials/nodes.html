@@ -1,0 +1,49 @@
+{% for node in nodes %}
+<div class="bg-card border border-border rounded-lg px-4 py-3">
+  <div class="flex items-center justify-between mb-3">
+    <div class="flex items-center gap-3">
+      {% if node.status == "Ready" %}
+      <span class="h-2.5 w-2.5 rounded-full bg-emerald-400"></span>
+      {% else %}
+      <span class="h-2.5 w-2.5 rounded-full bg-red-400"></span>
+      {% endif %}
+      <span class="text-sm font-medium text-white">{{ node.name }}</span>
+      <span class="text-xs text-slate-500">{{ node.version }}</span>
+    </div>
+    <span class="text-xs text-slate-400">up {{ node.age }}</span>
+  </div>
+
+  <div class="grid grid-cols-3 gap-4 text-xs">
+    <div>
+      <span class="text-slate-500">CPU</span>
+      <span class="text-slate-300 ml-2">{{ node.allocatable.cpu }}</span>
+    </div>
+    <div>
+      <span class="text-slate-500">Memory</span>
+      <span class="text-slate-300 ml-2">{{ node.allocatable.memory }}</span>
+    </div>
+    <div>
+      <span class="text-slate-500">Pods</span>
+      <span class="text-slate-300 ml-2">{{ node.allocatable.pods }}</span>
+    </div>
+  </div>
+
+  {% if node.conditions.disk_pressure or node.conditions.memory_pressure or node.conditions.pid_pressure %}
+  <div class="flex gap-2 mt-3">
+    {% if node.conditions.disk_pressure %}
+    <span class="px-2 py-0.5 rounded bg-red-900/50 text-red-400 text-xs">DiskPressure</span>
+    {% endif %}
+    {% if node.conditions.memory_pressure %}
+    <span class="px-2 py-0.5 rounded bg-red-900/50 text-red-400 text-xs">MemoryPressure</span>
+    {% endif %}
+    {% if node.conditions.pid_pressure %}
+    <span class="px-2 py-0.5 rounded bg-red-900/50 text-red-400 text-xs">PIDPressure</span>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endfor %}
+
+{% if not nodes %}
+<div class="text-slate-500 text-sm">No nodes found.</div>
+{% endif %}

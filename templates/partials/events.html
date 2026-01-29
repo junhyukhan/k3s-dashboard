@@ -1,0 +1,27 @@
+{% if events %}
+<div class="space-y-2">
+  {% for event in events %}
+  <div class="bg-card border border-border rounded-lg px-4 py-2 flex items-start gap-3">
+    {% if event.type == "Warning" %}
+    <span class="h-2 w-2 rounded-full bg-yellow-400 mt-1.5 shrink-0"></span>
+    {% else %}
+    <span class="h-2 w-2 rounded-full bg-slate-500 mt-1.5 shrink-0"></span>
+    {% endif %}
+    <div class="min-w-0 flex-1">
+      <div class="flex items-center gap-2 text-xs">
+        <span class="text-slate-400">{{ event.namespace }}/{{ event.object }}</span>
+        <span class="text-slate-600">{{ event.age }}</span>
+        {% if event.count > 1 %}
+        <span class="text-slate-500">(x{{ event.count }})</span>
+        {% endif %}
+      </div>
+      <div class="text-sm {% if event.type == 'Warning' %}text-yellow-400{% else %}text-slate-300{% endif %} truncate">
+        {{ event.reason }}: {{ event.message }}
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="text-slate-500 text-sm">No recent events.</div>
+{% endif %}

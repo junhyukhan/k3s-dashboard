@@ -11,7 +11,7 @@ def get_k8s_client() -> client.CoreV1Api:
     return client.CoreV1Api()
 
 
-def pod_age(creation_timestamp: datetime) -> str:
+def format_age(creation_timestamp: datetime) -> str:
     delta = datetime.now(timezone.utc) - creation_timestamp
     days = delta.days
     if days > 0:
@@ -49,7 +49,7 @@ def list_pods() -> list[dict]:
                 "name": pod.metadata.name,
                 "namespace": pod.metadata.namespace,
                 "status": status,
-                "age": pod_age(pod.metadata.creation_timestamp),
+                "age": format_age(pod.metadata.creation_timestamp),
                 "restarts": total_restarts(pod),
                 "ready": _ready_count(pod),
             }
@@ -62,6 +62,91 @@ def _ready_count(pod: client.V1Pod) -> str:
     total = len(containers)
     ready = sum(1 for c in containers if c.ready)
     return f"{ready}/{total}"
+
+
+def list_nodes() -> list[dict]:
+    v1 = get_k8s_client()
+    nodes = v1.list_node()
+    result = []
+    for node in nodes.items:
+        # Get node status from conditions
+        status = "Unknown"
+        conditions = {}
+        for cond in node.status.conditions or []:
+            conditions[cond.type] = cond.status == "True"
+            if cond.type == "Ready":
+                status = "Ready" if cond.status == "True" else "NotReady"
+
+        # Get k3s version from kubelet version
+        version = node.status.node_info.kubelet_version if node.status.node_info else "?"
+
+        # Get capacity info
+        capacity = node.status.capacity or {}
+        allocatable = node.status.allocatable or {}
+
+        result.append({
+            "name": node.metadata.name,
+            "status": status,
+            "version": version,
+            "age": format_age(node.metadata.creation_timestamp),
+            "conditions": {
+                "disk_pressure": conditions.get("DiskPressure", False),
+                "memory_pressure": conditions.get("MemoryPressure", False),
+                "pid_pressure": conditions.get("PIDPressure", False),
+            },
+            "capacity": {
+                "cpu": capacity.get("cpu", "?"),
+                "memory": _format_memory(capacity.get("memory", "0")),
+                "pods": capacity.get("pods", "?"),
+            },
+            "allocatable": {
+                "cpu": allocatable.get("cpu", "?"),
+                "memory": _format_memory(allocatable.get("memory", "0")),
+                "pods": allocatable.get("pods", "?"),
+            },
+        })
+    return result
+
+
+def _format_memory(mem_str: str) -> str:
+    """Convert Kubernetes memory string (e.g., '8145252Ki') to human readable."""
+    if mem_str.endswith("Ki"):
+        kb = int(mem_str[:-2])
+        gb = kb / (1024 * 1024)
+        return f"{gb:.1f} GB"
+    elif mem_str.endswith("Mi"):
+        mb = int(mem_str[:-2])
+        gb = mb / 1024
+        return f"{gb:.1f} GB"
+    elif mem_str.endswith("Gi"):
+        return f"{mem_str[:-2]} GB"
+    return mem_str
+
+
+def list_events(limit: int = 10) -> list[dict]:
+    v1 = get_k8s_client()
+    events = v1.list_event_for_all_namespaces()
+
+    # Sort by last timestamp, most recent first
+    sorted_events = sorted(
+        events.items,
+        key=lambda e: e.last_timestamp or e.event_time or e.metadata.creation_timestamp,
+        reverse=True,
+    )
+
+    result = []
+    for event in sorted_events[:limit]:
+        timestamp = event.last_timestamp or event.event_time or event.metadata.creation_timestamp
+        result.append({
+            "type": event.type,  # Normal or Warning
+            "reason": event.reason,
+            "message": event.message,
+            "namespace": event.metadata.namespace,
+            "object": event.involved_object.name,
+            "age": format_age(timestamp) if timestamp else "?",
+            "count": event.count or 1,
+        })
+    return result
 
 
 def get_registry_info() -> dict:

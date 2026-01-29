@@ -29,6 +29,19 @@
   </header>
 
   <main class="max-w-7xl mx-auto px-6 py-8 space-y-8">
+    <!-- Nodes Section -->
+    <section>
+      <h2 class="text-sm font-medium text-slate-400 uppercase tracking-wider mb-4">Nodes</h2>
+      <div
+        hx-get="/nodes"
+        hx-trigger="load, every 30s"
+        hx-swap="innerHTML"
+        class="grid gap-3"
+      >
+        <div class="text-slate-500 text-sm">Loading nodes...</div>
+      </div>
+    </section>
+
     <!-- Pods Section -->
     <section>
       <h2 class="text-sm font-medium text-slate-400 uppercase tracking-wider mb-4">Pods</h2>
@@ -42,17 +55,32 @@
       </div>
     </section>
 
-    <!-- Registry Section -->
-    <section>
-      <h2 class="text-sm font-medium text-slate-400 uppercase tracking-wider mb-4">Registry</h2>
-      <div
-        hx-get="/registry"
-        hx-trigger="load, every 30s"
-        hx-swap="innerHTML"
-      >
-        <div class="text-slate-500 text-sm">Loading registry info...</div>
-      </div>
-    </section>
+    <!-- Registry and Events -->
+    <div class="grid md:grid-cols-2 gap-8">
+      <!-- Registry Section -->
+      <section>
+        <h2 class="text-sm font-medium text-slate-400 uppercase tracking-wider mb-4">Registry</h2>
+        <div
+          hx-get="/registry"
+          hx-trigger="load, every 30s"
+          hx-swap="innerHTML"
+        >
+          <div class="text-slate-500 text-sm">Loading registry...</div>
+        </div>
+      </section>
+
+      <!-- Events Section -->
+      <section>
+        <h2 class="text-sm font-medium text-slate-400 uppercase tracking-wider mb-4">Events</h2>
+        <div
+          hx-get="/events"
+          hx-trigger="load, every 10s"
+          hx-swap="innerHTML"
+        >
+          <div class="text-slate-500 text-sm">Loading events...</div>
+        </div>
+      </section>
+    </div>
   </main>
 </body>
 </html>
