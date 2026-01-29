@@ -1,4 +1,5 @@
 include .env
+export REGISTRY
 
 IMAGE = $(REGISTRY)/k3s-dashboard:latest
 

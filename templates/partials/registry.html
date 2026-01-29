@@ -9,10 +9,24 @@
     {% endif %}
   </div>
 
-  {% if registry.repositories %}
-  <div class="space-y-1">
-    {% for repo in registry.repositories %}
-    <div class="text-xs text-slate-400 font-mono">{{ repo }}</div>
+  {% if registry.images %}
+  <div class="space-y-3">
+    {% for image in registry.images %}
+    <div>
+      <div class="text-sm text-white font-mono mb-1">{{ image.name }}</div>
+      {% if image.tags %}
+      <div class="flex flex-wrap gap-2">
+        {% for tag in image.tags %}
+        <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-slate-700 text-xs">
+          <span class="text-slate-300">{{ tag.name }}</span>
+          <span class="text-slate-500">{{ tag.size }}</span>
+        </span>
+        {% endfor %}
+      </div>
+      {% else %}
+      <span class="text-xs text-slate-500">no tags</span>
+      {% endif %}
+    </div>
     {% endfor %}
   </div>
   {% elif registry.status == "online" %}

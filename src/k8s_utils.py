@@ -65,16 +65,58 @@ def _ready_count(pod: client.V1Pod) -> str:
 
 
 def get_registry_info() -> dict:
-    """Fetch catalog from the in-cluster registry."""
+    """Fetch images, tags, and sizes from the in-cluster registry."""
+    import os
     import urllib.request
     import json
 
-    try:
-        with urllib.request.urlopen(
-            "http://docker-registry.operations:5000/v2/_catalog", timeout=3
-        ) as resp:
-            data = json.loads(resp.read())
-        repositories = data.get("repositories", [])
-        return {"status": "online", "repositories": repositories}
-    except Exception:
-        return {"status": "offline", "repositories": []}
+    registry_host = os.environ.get("REGISTRY", "docker-registry.operations:5000")
+    base_url = f"http://{registry_host}"
+
+    def fetch_json(path: str, headers: dict | None = None) -> dict | None:
+        req = urllib.request.Request(f"{base_url}{path}", headers=headers or {})
+        try:
+            with urllib.request.urlopen(req, timeout=5) as resp:
+                return json.loads(resp.read())
+        except Exception:
+            return None
+
+    def get_manifest_size(repo: str, tag: str) -> int | None:
+        headers = {"Accept": "application/vnd.docker.distribution.manifest.v2+json"}
+        manifest = fetch_json(f"/v2/{repo}/manifests/{tag}", headers)
+        if not manifest:
+            return None
+        size = manifest.get("config", {}).get("size", 0)
+        for layer in manifest.get("layers", []):
+            size += layer.get("size", 0)
+        return size
+
+    def format_size(size_bytes: int | None) -> str:
+        if size_bytes is None:
+            return "?"
+        if size_bytes < 1024:
+            return f"{size_bytes} B"
+        elif size_bytes < 1024 * 1024:
+            return f"{size_bytes / 1024:.1f} KB"
+        elif size_bytes < 1024 * 1024 * 1024:
+            return f"{size_bytes / (1024 * 1024):.1f} MB"
+        else:
+            return f"{size_bytes / (1024 * 1024 * 1024):.2f} GB"
+
+    catalog = fetch_json("/v2/_catalog")
+    if catalog is None:
+        return {"status": "offline", "images": []}
+
+    images = []
+    for repo in catalog.get("repositories", []):
+        tags_data = fetch_json(f"/v2/{repo}/tags/list")
+        tags = tags_data.get("tags", []) if tags_data else []
+
+        tag_info = []
+        for tag in tags:
+            size = get_manifest_size(repo, tag)
+            tag_info.append({"name": tag, "size": format_size(size)})
+
+        images.append({"name": repo, "tags": tag_info})
+
+    return {"status": "online", "images": images}
