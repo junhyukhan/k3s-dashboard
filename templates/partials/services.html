@@ -1,0 +1,36 @@
+{% if services %}
+<div class="overflow-x-auto">
+  <table class="w-full text-xs">
+    <thead>
+      <tr class="text-slate-500 text-left">
+        <th class="pb-2 font-medium">Name</th>
+        <th class="pb-2 font-medium">Namespace</th>
+        <th class="pb-2 font-medium">Type</th>
+        <th class="pb-2 font-medium">Cluster IP</th>
+        <th class="pb-2 font-medium">Ports</th>
+      </tr>
+    </thead>
+    <tbody class="text-slate-300">
+      {% for svc in services %}
+      <tr class="border-t border-border">
+        <td class="py-2 font-mono">{{ svc.name }}</td>
+        <td class="py-2 text-slate-400">{{ svc.namespace }}</td>
+        <td class="py-2">
+          <span class="px-1.5 py-0.5 rounded text-xs
+            {% if svc.type == 'NodePort' %}bg-blue-900/50 text-blue-400
+            {% elif svc.type == 'LoadBalancer' %}bg-purple-900/50 text-purple-400
+            {% elif svc.type == 'ClusterIP' %}bg-slate-700 text-slate-300
+            {% else %}bg-slate-700 text-slate-400{% endif %}">
+            {{ svc.type }}
+          </span>
+        </td>
+        <td class="py-2 font-mono text-slate-400">{{ svc.cluster_ip }}</td>
+        <td class="py-2 font-mono">{{ svc.ports }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="text-slate-500 text-sm">No services found.</div>
+{% endif %}

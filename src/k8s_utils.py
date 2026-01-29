@@ -3,12 +3,21 @@ from datetime import datetime, timezone
 from kubernetes import client, config
 
 
-def get_k8s_client() -> client.CoreV1Api:
+def _load_config():
     try:
         config.load_incluster_config()
     except config.ConfigException:
         config.load_kube_config()
+
+
+def get_k8s_client() -> client.CoreV1Api:
+    _load_config()
     return client.CoreV1Api()
+
+
+def get_apps_client() -> client.AppsV1Api:
+    _load_config()
+    return client.AppsV1Api()
 
 
 def format_age(creation_timestamp: datetime) -> str:
@@ -145,6 +154,119 @@ def list_events(limit: int = 10) -> list[dict]:
             "object": event.involved_object.name,
             "age": format_age(timestamp) if timestamp else "?",
             "count": event.count or 1,
+        })
+    return result
+
+
+def list_deployments() -> list[dict]:
+    apps = get_apps_client()
+    deployments = apps.list_deployment_for_all_namespaces()
+    result = []
+    for dep in deployments.items:
+        desired = dep.spec.replicas or 0
+        ready = dep.status.ready_replicas or 0
+        available = dep.status.available_replicas or 0
+        updated = dep.status.updated_replicas or 0
+
+        # Determine health status
+        if ready == desired and available == desired:
+            status = "Healthy"
+        elif ready == 0:
+            status = "Unavailable"
+        elif ready < desired:
+            status = "Degraded"
+        else:
+            status = "Progressing"
+
+        result.append({
+            "name": dep.metadata.name,
+            "namespace": dep.metadata.namespace,
+            "replicas": f"{ready}/{desired}",
+            "status": status,
+            "age": format_age(dep.metadata.creation_timestamp),
+            "updated": updated == desired,
+        })
+    return result
+
+
+def list_services() -> list[dict]:
+    v1 = get_k8s_client()
+    services = v1.list_service_for_all_namespaces()
+    result = []
+    for svc in services.items:
+        ports = []
+        for port in svc.spec.ports or []:
+            port_str = f"{port.port}"
+            if port.node_port:
+                port_str += f":{port.node_port}"
+            if port.name:
+                port_str = f"{port.name}={port_str}"
+            ports.append(port_str)
+
+        result.append({
+            "name": svc.metadata.name,
+            "namespace": svc.metadata.namespace,
+            "type": svc.spec.type,
+            "cluster_ip": svc.spec.cluster_ip or "-",
+            "ports": ", ".join(ports) if ports else "-",
+        })
+    return result
+
+
+def list_namespaces() -> list[dict]:
+    v1 = get_k8s_client()
+    apps = get_apps_client()
+
+    namespaces = v1.list_namespace()
+    pods = v1.list_pod_for_all_namespaces()
+    deployments = apps.list_deployment_for_all_namespaces()
+
+    # Count resources per namespace
+    pod_counts = {}
+    running_counts = {}
+    for pod in pods.items:
+        ns = pod.metadata.namespace
+        pod_counts[ns] = pod_counts.get(ns, 0) + 1
+        if pod.status.phase == "Running":
+            running_counts[ns] = running_counts.get(ns, 0) + 1
+
+    deploy_counts = {}
+    for dep in deployments.items:
+        ns = dep.metadata.namespace
+        deploy_counts[ns] = deploy_counts.get(ns, 0) + 1
+
+    result = []
+    for ns in namespaces.items:
+        name = ns.metadata.name
+        total_pods = pod_counts.get(name, 0)
+        running_pods = running_counts.get(name, 0)
+
+        result.append({
+            "name": name,
+            "status": ns.status.phase,
+            "pods": f"{running_pods}/{total_pods}",
+            "deployments": deploy_counts.get(name, 0),
+            "age": format_age(ns.metadata.creation_timestamp),
+        })
+    return result
+
+
+def list_pvcs() -> list[dict]:
+    v1 = get_k8s_client()
+    pvcs = v1.list_persistent_volume_claim_for_all_namespaces()
+    result = []
+    for pvc in pvcs.items:
+        capacity = pvc.status.capacity or {}
+        storage = capacity.get("storage", "-")
+
+        result.append({
+            "name": pvc.metadata.name,
+            "namespace": pvc.metadata.namespace,
+            "status": pvc.status.phase,
+            "capacity": storage,
+            "access_modes": ", ".join(pvc.spec.access_modes or []),
+            "storage_class": pvc.spec.storage_class_name or "-",
+            "age": format_age(pvc.metadata.creation_timestamp),
         })
     return result
 

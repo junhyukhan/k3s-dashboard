@@ -37,3 +37,27 @@ async def nodes(request: Request):
 async def events(request: Request):
     event_list = k8s_utils.list_events()
     return templates.TemplateResponse(request, "partials/events.html", {"events": event_list})
+
+
+@app.get("/deployments", response_class=HTMLResponse)
+async def deployments(request: Request):
+    deploy_list = k8s_utils.list_deployments()
+    return templates.TemplateResponse(request, "partials/deployments.html", {"deployments": deploy_list})
+
+
+@app.get("/services", response_class=HTMLResponse)
+async def services(request: Request):
+    svc_list = k8s_utils.list_services()
+    return templates.TemplateResponse(request, "partials/services.html", {"services": svc_list})
+
+
+@app.get("/namespaces", response_class=HTMLResponse)
+async def namespaces(request: Request):
+    ns_list = k8s_utils.list_namespaces()
+    return templates.TemplateResponse(request, "partials/namespaces.html", {"namespaces": ns_list})
+
+
+@app.get("/pvcs", response_class=HTMLResponse)
+async def pvcs(request: Request):
+    pvc_list = k8s_utils.list_pvcs()
+    return templates.TemplateResponse(request, "partials/pvcs.html", {"pvcs": pvc_list})

@@ -1,0 +1,29 @@
+{% if pvcs %}
+<div class="space-y-2">
+  {% for pvc in pvcs %}
+  <div class="bg-card border border-border rounded-lg px-4 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-4 min-w-0">
+      {% if pvc.status == "Bound" %}
+      <span class="h-2.5 w-2.5 rounded-full bg-emerald-400 shrink-0"></span>
+      {% elif pvc.status == "Pending" %}
+      <span class="h-2.5 w-2.5 rounded-full bg-yellow-400 shrink-0"></span>
+      {% else %}
+      <span class="h-2.5 w-2.5 rounded-full bg-red-400 shrink-0"></span>
+      {% endif %}
+      <div class="min-w-0">
+        <p class="text-sm font-medium text-white truncate">{{ pvc.name }}</p>
+        <p class="text-xs text-slate-400">{{ pvc.namespace }}</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-6 text-xs text-slate-400 shrink-0">
+      <span class="text-slate-300">{{ pvc.capacity }}</span>
+      <span>{{ pvc.access_modes }}</span>
+      <span>{{ pvc.storage_class }}</span>
+      <span>{{ pvc.age }}</span>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="text-slate-500 text-sm">No PVCs found.</div>
+{% endif %}

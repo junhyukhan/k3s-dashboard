@@ -1,0 +1,22 @@
+<div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+  {% for ns in namespaces %}
+  <div class="bg-card border border-border rounded-lg px-3 py-2">
+    <div class="flex items-center gap-2 mb-2">
+      {% if ns.status == "Active" %}
+      <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
+      {% else %}
+      <span class="h-2 w-2 rounded-full bg-slate-500"></span>
+      {% endif %}
+      <span class="text-sm font-medium text-white truncate">{{ ns.name }}</span>
+    </div>
+    <div class="flex justify-between text-xs text-slate-400">
+      <span title="Pods running/total">{{ ns.pods }} pods</span>
+      <span title="Deployments">{{ ns.deployments }} dep</span>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+{% if not namespaces %}
+<div class="text-slate-500 text-sm">No namespaces found.</div>
+{% endif %}
