@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>k3s Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            bg: '#0f172a',
+            card: '#1e293b',
+            border: '#334155',
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-bg text-slate-200 min-h-screen">
+  <header class="border-b border-border px-6 py-4">
+    <div class="max-w-7xl mx-auto flex items-center justify-between">
+      <h1 class="text-xl font-semibold tracking-tight text-white">k3s Dashboard</h1>
+      <span class="text-xs text-slate-400">auto-refresh: 10s</span>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-6 py-8 space-y-8">
+    <!-- Pods Section -->
+    <section>
+      <h2 class="text-sm font-medium text-slate-400 uppercase tracking-wider mb-4">Pods</h2>
+      <div
+        hx-get="/pods"
+        hx-trigger="load, every 10s"
+        hx-swap="innerHTML"
+        class="grid gap-3"
+      >
+        <div class="text-slate-500 text-sm">Loading pods...</div>
+      </div>
+    </section>
+
+    <!-- Registry Section -->
+    <section>
+      <h2 class="text-sm font-medium text-slate-400 uppercase tracking-wider mb-4">Registry</h2>
+      <div
+        hx-get="/registry"
+        hx-trigger="load, every 30s"
+        hx-swap="innerHTML"
+      >
+        <div class="text-slate-500 text-sm">Loading registry info...</div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

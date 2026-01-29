@@ -13,12 +13,20 @@ A lightweight k3s dashboard using a hypermedia-first stack: **FastAPI** backend,
 uv sync
 
 # Run development server
-uv run uvicorn src.main:app --reload --host 0.0.0.0 --port 8000
+make dev
 
-# Build and push to local registry
-docker build -t localhost:5000/k3s-dashboard:latest .
-docker push localhost:5000/k3s-dashboard:latest
+# Build for amd64 and push to homelab registry (requires Tailscale)
+make push
+
+# Build, push, and restart the deployment
+make deploy
 ```
+
+### Prerequisites
+- Tailscale connected to reach the k3s node
+- `~/.kube/.k3s-config` with the k3s kubeconfig (see homelab README)
+- `.env` file with `REGISTRY=<tailscale-ip>:30500` (copy from `.env.copy`)
+- kubectl context set to k3s: `kubectl config use-context homeserver`
 
 ## Architecture
 
@@ -39,19 +47,39 @@ docker push localhost:5000/k3s-dashboard:latest
 
 ## Deployment
 
-Deployment manifests live in the separate `homelab` repository under `operations/k3s-dashboard/`, following the Kustomize pattern:
+Deployment manifests live in the separate `homelab` repository under `observability/k3s-dashboard/`, following the Kustomize pattern:
 
 ```
-homelab/operations/k3s-dashboard/
-├── kustomization.yaml   # namespace: operations, lists resources
-├── deployment.yaml      # references localhost:5000/k3s-dashboard image
-├── service.yaml         # ClusterIP service on port 8000
-└── rbac.yaml            # ServiceAccount + ClusterRoleBinding (view role)
+homelab/observability/
+├── kustomization.yaml          # namespace: observability
+└── k3s-dashboard/
+    ├── kustomization.yaml      # lists resources
+    ├── deployment.yaml         # image: localhost:30500/k3s-dashboard
+    ├── service.yaml            # NodePort on 30800
+    └── rbac.yaml               # dash-sa ServiceAccount + view ClusterRoleBinding
 ```
 
-Deploy with:
+### First-time deploy
 ```bash
-kubectl apply -k ../homelab/operations/k3s-dashboard/
+kubectl create namespace observability
+kubectl apply -k ~/dev/github/homelab/observability/
+```
+
+### Subsequent deploys (code changes only)
+```bash
+make deploy    # builds amd64 image, pushes to registry, restarts deployment
+```
+
+### Access
+- **Tailscale**: `http://<tailscale-ip>:30800`
+- **Cloudflare Tunnel**: configured in Zero Trust dashboard, target `http://localhost:30800`
+- **Port-forward** (fallback): `kubectl port-forward -n observability svc/k3s-dashboard 8000:8000`
+
+### Debugging
+```bash
+kubectl get pods -n observability
+kubectl logs -n observability deployment/k3s-dashboard
+kubectl describe pod -n observability <pod-name>
 ```
 
 ## Key Metrics

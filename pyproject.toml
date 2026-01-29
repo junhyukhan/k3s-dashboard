@@ -1,0 +1,11 @@
+[project]
+name = "k3s-dashboard"
+version = "0.1.0"
+description = "Lightweight k3s monitoring dashboard"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn>=0.32.0",
+    "jinja2>=3.1.0",
+    "kubernetes>=31.0.0",
+]
