@@ -1,0 +1,45 @@
+<div class="bg-card border border-border rounded-lg px-4 py-3">
+  <div class="flex items-center gap-3 mb-3">
+    {% if tunnel.status == "connected" %}
+    <span class="h-2.5 w-2.5 rounded-full bg-emerald-400"></span>
+    <span class="text-sm text-emerald-400">Tunnel connected</span>
+    {% elif tunnel.status == "disconnected" %}
+    <span class="h-2.5 w-2.5 rounded-full bg-red-400"></span>
+    <span class="text-sm text-red-400">Tunnel disconnected</span>
+    {% elif tunnel.status == "offline" %}
+    <span class="h-2.5 w-2.5 rounded-full bg-red-400"></span>
+    <span class="text-sm text-red-400">{{ tunnel.message }}</span>
+    {% else %}
+    <span class="h-2.5 w-2.5 rounded-full bg-slate-500"></span>
+    <span class="text-sm text-slate-400">{{ tunnel.message | default("Unknown status") }}</span>
+    {% endif %}
+  </div>
+
+  {% if tunnel.status == "connected" %}
+  <div class="grid grid-cols-3 gap-4 text-xs">
+    <div>
+      <span class="text-slate-500">Requests</span>
+      <span class="text-slate-300 ml-2">{{ tunnel.total_requests | default(0) }}</span>
+    </div>
+    <div>
+      <span class="text-slate-500">Errors</span>
+      <span class="{% if tunnel.errors > 0 %}text-red-400{% else %}text-slate-300{% endif %} ml-2">
+        {{ tunnel.errors | default(0) }}
+      </span>
+    </div>
+    <div>
+      {% if tunnel.requests_by_code %}
+      <span class="text-slate-500">Codes</span>
+      <span class="text-slate-400 ml-2">
+        {% for code, count in tunnel.requests_by_code.items() %}
+        <span class="{% if code.startswith('5') %}text-red-400{% elif code.startswith('4') %}text-yellow-400{% else %}text-slate-300{% endif %}">
+          {{ code }}:{{ count }}
+        </span>
+        {% if not loop.last %} {% endif %}
+        {% endfor %}
+      </span>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>

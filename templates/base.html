@@ -29,18 +29,33 @@
   </header>
 
   <main class="max-w-7xl mx-auto px-6 py-8 space-y-8">
-    <!-- Nodes Section -->
-    <section>
-      <h2 class="text-sm font-medium text-slate-400 uppercase tracking-wider mb-4">Nodes</h2>
-      <div
-        hx-get="/nodes"
-        hx-trigger="load, every 30s"
-        hx-swap="innerHTML"
-        class="grid gap-3"
-      >
-        <div class="text-slate-500 text-sm">Loading nodes...</div>
-      </div>
-    </section>
+    <!-- Infrastructure: Nodes and Tunnel -->
+    <div class="grid md:grid-cols-2 gap-8">
+      <!-- Nodes Section -->
+      <section>
+        <h2 class="text-sm font-medium text-slate-400 uppercase tracking-wider mb-4">Nodes</h2>
+        <div
+          hx-get="/nodes"
+          hx-trigger="load, every 30s"
+          hx-swap="innerHTML"
+          class="grid gap-3"
+        >
+          <div class="text-slate-500 text-sm">Loading nodes...</div>
+        </div>
+      </section>
+
+      <!-- Tunnel Section -->
+      <section>
+        <h2 class="text-sm font-medium text-slate-400 uppercase tracking-wider mb-4">Cloudflare Tunnel</h2>
+        <div
+          hx-get="/tunnel"
+          hx-trigger="load, every 10s"
+          hx-swap="innerHTML"
+        >
+          <div class="text-slate-500 text-sm">Loading tunnel status...</div>
+        </div>
+      </section>
+    </div>
 
     <!-- Namespaces Section -->
     <section>

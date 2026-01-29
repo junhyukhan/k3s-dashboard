@@ -1,5 +1,6 @@
 include .env
 export REGISTRY
+export CLOUDFLARED_METRICS_URL
 
 IMAGE = $(REGISTRY)/k3s-dashboard:latest
 

@@ -61,3 +61,9 @@ async def namespaces(request: Request):
 async def pvcs(request: Request):
     pvc_list = k8s_utils.list_pvcs()
     return templates.TemplateResponse(request, "partials/pvcs.html", {"pvcs": pvc_list})
+
+
+@app.get("/tunnel", response_class=HTMLResponse)
+async def tunnel(request: Request):
+    tunnel_info = k8s_utils.get_tunnel_status()
+    return templates.TemplateResponse(request, "partials/tunnel.html", {"tunnel": tunnel_info})

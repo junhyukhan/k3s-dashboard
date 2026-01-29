@@ -327,3 +327,80 @@ def get_registry_info() -> dict:
         images.append({"name": repo, "tags": tag_info})
 
     return {"status": "online", "images": images}
+
+
+def get_tunnel_status() -> dict:
+    """Fetch cloudflared tunnel status from metrics endpoint."""
+    import os
+    import urllib.request
+    import re
+
+    # Get metrics URL - try env var first, then discover node IP
+    metrics_url = os.environ.get("CLOUDFLARED_METRICS_URL")
+
+    if not metrics_url:
+        # Discover node IP from k8s API
+        try:
+            v1 = get_k8s_client()
+            nodes = v1.list_node()
+            if nodes.items:
+                for addr in nodes.items[0].status.addresses or []:
+                    if addr.type == "InternalIP":
+                        metrics_url = f"http://{addr.address}:2000"
+                        break
+        except Exception:
+            pass
+
+    if not metrics_url:
+        return {"status": "unknown", "message": "Could not determine metrics URL"}
+
+    # Check /ready endpoint
+    try:
+        req = urllib.request.Request(f"{metrics_url}/ready", method="GET")
+        with urllib.request.urlopen(req, timeout=3) as resp:
+            ready = resp.status == 200
+    except Exception:
+        return {"status": "offline", "message": "Tunnel not responding"}
+
+    # Fetch /metrics for detailed stats
+    metrics = {
+        "status": "connected" if ready else "disconnected",
+        "total_requests": 0,
+        "requests_by_code": {},
+        "errors": 0,
+    }
+
+    try:
+        with urllib.request.urlopen(f"{metrics_url}/metrics", timeout=3) as resp:
+            content = resp.read().decode("utf-8")
+
+        # Parse Prometheus metrics
+        for line in content.split("\n"):
+            if line.startswith("#"):
+                continue
+
+            # Total requests
+            if "cloudflared_tunnel_total_requests" in line and "{" not in line:
+                match = re.search(r"(\d+(?:\.\d+)?)", line.split()[-1] if line.split() else "0")
+                if match:
+                    metrics["total_requests"] = int(float(match.group(1)))
+
+            # Response codes
+            if "cloudflared_tunnel_response_by_code" in line:
+                code_match = re.search(r'status_code="(\d+)"', line)
+                count_match = re.search(r"}\s+(\d+(?:\.\d+)?)", line)
+                if code_match and count_match:
+                    code = code_match.group(1)
+                    count = int(float(count_match.group(1)))
+                    metrics["requests_by_code"][code] = count
+
+            # Errors
+            if "cloudflared_tunnel_request_errors" in line and "{" not in line:
+                match = re.search(r"(\d+(?:\.\d+)?)", line.split()[-1] if line.split() else "0")
+                if match:
+                    metrics["errors"] = int(float(match.group(1)))
+
+    except Exception:
+        pass  # Metrics parsing is optional, /ready is enough
+
+    return metrics
