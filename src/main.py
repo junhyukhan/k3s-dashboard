@@ -67,3 +67,9 @@ async def pvcs(request: Request):
 async def tunnel(request: Request):
     tunnel_info = k8s_utils.get_tunnel_status()
     return templates.TemplateResponse(request, "partials/tunnel.html", {"tunnel": tunnel_info})
+
+
+@app.get("/summary", response_class=HTMLResponse)
+async def summary(request: Request):
+    stats = k8s_utils.get_summary_stats()
+    return templates.TemplateResponse(request, "partials/summary.html", {"stats": stats})

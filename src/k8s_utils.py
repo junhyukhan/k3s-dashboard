@@ -2,6 +2,13 @@ from datetime import datetime, timezone
 
 from kubernetes import client, config
 
+# System namespaces to hide from views
+SYSTEM_NAMESPACES = {"kube-system", "kube-public", "kube-node-lease", "default"}
+
+
+def _is_user_namespace(namespace: str) -> bool:
+    return namespace not in SYSTEM_NAMESPACES
+
 
 def _load_config():
     try:
@@ -52,6 +59,8 @@ def list_pods() -> list[dict]:
     pods = v1.list_pod_for_all_namespaces()
     result = []
     for pod in pods.items:
+        if not _is_user_namespace(pod.metadata.namespace):
+            continue
         status = pod_status(pod)
         result.append(
             {
@@ -136,9 +145,10 @@ def list_events(limit: int = 10) -> list[dict]:
     v1 = get_k8s_client()
     events = v1.list_event_for_all_namespaces()
 
-    # Sort by last timestamp, most recent first
+    # Filter to user namespaces and sort by last timestamp
+    user_events = [e for e in events.items if _is_user_namespace(e.metadata.namespace)]
     sorted_events = sorted(
-        events.items,
+        user_events,
         key=lambda e: e.last_timestamp or e.event_time or e.metadata.creation_timestamp,
         reverse=True,
     )
@@ -163,6 +173,8 @@ def list_deployments() -> list[dict]:
     deployments = apps.list_deployment_for_all_namespaces()
     result = []
     for dep in deployments.items:
+        if not _is_user_namespace(dep.metadata.namespace):
+            continue
         desired = dep.spec.replicas or 0
         ready = dep.status.ready_replicas or 0
         available = dep.status.available_replicas or 0
@@ -194,6 +206,8 @@ def list_services() -> list[dict]:
     services = v1.list_service_for_all_namespaces()
     result = []
     for svc in services.items:
+        if not _is_user_namespace(svc.metadata.namespace):
+            continue
         ports = []
         for port in svc.spec.ports or []:
             port_str = f"{port.port}"
@@ -238,6 +252,8 @@ def list_namespaces() -> list[dict]:
     result = []
     for ns in namespaces.items:
         name = ns.metadata.name
+        if not _is_user_namespace(name):
+            continue
         total_pods = pod_counts.get(name, 0)
         running_pods = running_counts.get(name, 0)
 
@@ -256,6 +272,8 @@ def list_pvcs() -> list[dict]:
     pvcs = v1.list_persistent_volume_claim_for_all_namespaces()
     result = []
     for pvc in pvcs.items:
+        if not _is_user_namespace(pvc.metadata.namespace):
+            continue
         capacity = pvc.status.capacity or {}
         storage = capacity.get("storage", "-")
 
@@ -404,3 +422,41 @@ def get_tunnel_status() -> dict:
         pass  # Metrics parsing is optional, /ready is enough
 
     return metrics
+
+
+def get_summary_stats() -> dict:
+    """Get summary statistics for the dashboard header."""
+    v1 = get_k8s_client()
+    apps = get_apps_client()
+
+    # Count pods
+    pods = v1.list_pod_for_all_namespaces()
+    user_pods = [p for p in pods.items if _is_user_namespace(p.metadata.namespace)]
+    running_pods = sum(1 for p in user_pods if p.status.phase == "Running")
+    total_pods = len(user_pods)
+
+    # Count deployments
+    deployments = apps.list_deployment_for_all_namespaces()
+    user_deps = [d for d in deployments.items if _is_user_namespace(d.metadata.namespace)]
+    healthy_deps = sum(
+        1 for d in user_deps
+        if (d.status.ready_replicas or 0) == (d.spec.replicas or 0)
+    )
+    total_deps = len(user_deps)
+
+    # Count namespaces
+    namespaces = v1.list_namespace()
+    user_ns = sum(1 for ns in namespaces.items if _is_user_namespace(ns.metadata.name))
+
+    # Get timestamp
+    now = datetime.now(timezone.utc)
+    timestamp = now.strftime("%H:%M:%S UTC")
+
+    return {
+        "pods_running": running_pods,
+        "pods_total": total_pods,
+        "deployments_healthy": healthy_deps,
+        "deployments_total": total_deps,
+        "namespaces": user_ns,
+        "timestamp": timestamp,
+    }

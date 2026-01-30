@@ -1,0 +1,32 @@
+<div class="flex items-center justify-between">
+  <div class="flex items-center gap-8">
+    <!-- Pods -->
+    <div class="flex items-center gap-2">
+      <span class="text-slate-400 text-sm">Pods</span>
+      <span class="text-white font-medium">
+        <span class="{% if stats.pods_running == stats.pods_total %}text-emerald-400{% elif stats.pods_running == 0 %}text-red-400{% else %}text-yellow-400{% endif %}">
+          {{ stats.pods_running }}</span>/<span class="text-slate-400">{{ stats.pods_total }}</span>
+      </span>
+    </div>
+
+    <!-- Deployments -->
+    <div class="flex items-center gap-2">
+      <span class="text-slate-400 text-sm">Deployments</span>
+      <span class="text-white font-medium">
+        <span class="{% if stats.deployments_healthy == stats.deployments_total %}text-emerald-400{% elif stats.deployments_healthy == 0 %}text-red-400{% else %}text-yellow-400{% endif %}">
+          {{ stats.deployments_healthy }}</span>/<span class="text-slate-400">{{ stats.deployments_total }}</span>
+      </span>
+    </div>
+
+    <!-- Namespaces -->
+    <div class="flex items-center gap-2">
+      <span class="text-slate-400 text-sm">Namespaces</span>
+      <span class="text-white font-medium">{{ stats.namespaces }}</span>
+    </div>
+  </div>
+
+  <!-- Timestamp -->
+  <div class="text-xs text-slate-500">
+    Last updated: {{ stats.timestamp }}
+  </div>
+</div>
